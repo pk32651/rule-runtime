@@ -1,0 +1,40 @@
+# 过程与归档
+work/
+backups/
+历史记录/大文件/
+
+# 秘密（凭据本应在项目外，这里兜底）
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.token
+*secret*
+*secrets*
+.secrets/
+
+# 媒体与发布/构建产物
+input/
+output/
+releases/
+dist/
+bin/
+obj/
+target/
+*.mp4
+*.mov
+*.wav
+*.zip
+*.rar
+
+# 工具与持久运行底座
+.venv/
+runtime/
+node_modules/
+__pycache__/
+*.pyc
+*.bak
+.obsidian/workspace*.json
+Thumbs.db
+Desktop.ini

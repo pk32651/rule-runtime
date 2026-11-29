@@ -1,0 +1,9 @@
+# 提交前本地密钥扫描（依赖 winget 安装的 gitleaks；命中即阻止提交）
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks 提交前密钥扫描
+        entry: gitleaks git --pre-commit --staged --redact --verbose
+        language: system
+        pass_filenames: false
