@@ -26,6 +26,12 @@
  *    `ForeignExtra.list?v=3`); redundant `📘 GitHub` / `🙋 Telegram` / `📀 音乐` UI groups merged into `🌍 国外`;
  *    all stale `blackmatrix7` `.list` external sets upgraded to daily-built `MetaCubeX/meta-rules-dat` `.mrs`
  *    with strict domain-before-IP (`no-resolve`) separation and `198.18.0.0/16` stale Fake-IP leak fuse.
+ * 7. 2026-11-30: Fix Google account split-IP risk control when logging in via AnyTLS home handoff (`IN-PORT,65524`)
+ *    or household mobile devices: pin 4 pure Google auth endpoints (`accounts.google.com`, `myaccount.google.com`,
+ *    `oauth2.googleapis.com`, `waa-pa.clients6.google.com`) globally to `🔐 自媒体上传` (`Webshare-Private`); extend
+ *    `.80` `account_safe`, `google_mobile`, `google_fcm`, `google`, and `google_ip,no-resolve` protection to also cover
+ *    AnyTLS handoff (`IN-PORT,65524`); upgrade `AI.list?v=15` (+10 Google AI endpoints including `aicode.googleapis.com`
+ *    and `gemini.gstatic.com`).
  */
 
 const AGNES_TEST_URL = "http://captive.apple.com/hotspot-detect.html";
@@ -38,6 +44,7 @@ const AGNES_CREATOR_PC_IP = "10.10.10.80";
 const AGNES_TARGET_SPOOF_IP = "10.10.10.6";
 const AGNES_CREATOR_LISTENER_NAME = "creator-mixed";
 const AGNES_CREATOR_LISTENER_PORT = 65531;
+const AGNES_ANYTLS_HANDOFF_PORT = 65524;
 const AGNES_HOME_DOMAIN = "lvmoyu.xyz";
 // Sub-Store 在订阅上打标记，脚本不认机场名字。
 // [主] 只给一年期 v2-1Y。这份订阅不能更换，线路规格更高，始终先用。
@@ -52,7 +59,7 @@ const AGNES_URLS = {
   lan: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/private.mrs",
   leak_test: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/LeakTest.list?v=2",
   account_safe: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AccountSafe.list?v=11",
-  agnes_ai: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AI.list?v=14",
+  agnes_ai: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AI.list?v=15",
   agnes_payment: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/Payment.list?v=2",
   youtube: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/youtube.mrs",
   google_mobile: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/GoogleMobile.list",
@@ -438,8 +445,14 @@ async function main(config = {}) {
     `AND,((IN-PORT,${AGNES_CREATOR_LISTENER_PORT}),(DOMAIN-SUFFIX,gvt3.com)),📱 Google移动服务`,
     `IN-PORT,${AGNES_CREATOR_LISTENER_PORT},🔐 自媒体上传`,
 
-    // 2. 透明网关：单机自媒体上传（.80 创作者后台/上传）与全屋 AI、海外支付（全屋 + AnyTLS 统一静态出口防风控）
-    `AND,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(RULE-SET,account_safe)),🔐 自媒体上传`,
+    // 2. 全屋 Google 纯登录鉴权统一出口（每次仅几 KB，消除手机/公司电脑 AnyTLS/家里 .80 跨 IP 分裂风控）
+    "DOMAIN,accounts.google.com,🔐 自媒体上传",
+    "DOMAIN,myaccount.google.com,🔐 自媒体上传",
+    "DOMAIN,oauth2.googleapis.com,🔐 自媒体上传",
+    "DOMAIN,waa-pa.clients6.google.com,🔐 自媒体上传",
+
+    // 2.5 透明网关：单机自媒体上传（.80 创作者后台/上传 + AnyTLS 回家 :65524）与全屋 AI、海外支付（全屋 + AnyTLS 统一静态出口防风控）
+    `AND,((OR,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(IN-PORT,${AGNES_ANYTLS_HANDOFF_PORT}))),(RULE-SET,account_safe)),🔐 自媒体上传`,
     "RULE-SET,agnes_ai,👽 AI",
     "RULE-SET,agnes_payment,💳 海外支付",
 
@@ -461,9 +474,9 @@ async function main(config = {}) {
     "DOMAIN-SUFFIX,gvt1.com,📱 Google移动服务",
     "DOMAIN-SUFFIX,gvt2.com,📱 Google移动服务",
     "DOMAIN-SUFFIX,gvt3.com,📱 Google移动服务",
-    `AND,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(RULE-SET,google_mobile)),🔐 自媒体上传`,
-    `AND,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(RULE-SET,google_fcm)),🔐 自媒体上传`,
-    `AND,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(RULE-SET,google)),🔐 自媒体上传`,
+    `AND,((OR,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(IN-PORT,${AGNES_ANYTLS_HANDOFF_PORT}))),(RULE-SET,google_mobile)),🔐 自媒体上传`,
+    `AND,((OR,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(IN-PORT,${AGNES_ANYTLS_HANDOFF_PORT}))),(RULE-SET,google_fcm)),🔐 自媒体上传`,
+    `AND,((OR,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(IN-PORT,${AGNES_ANYTLS_HANDOFF_PORT}))),(RULE-SET,google)),🔐 自媒体上传`,
     "RULE-SET,google_mobile,📱 Google移动服务",
     "RULE-SET,google_fcm,📱 Google移动服务",
     "RULE-SET,google,📱 Google移动服务",
@@ -499,6 +512,7 @@ async function main(config = {}) {
     "RULE-SET,foreign_extra,🌍 国外",
     "GEOSITE,geolocation-!cn,🌍 国外",
     "RULE-SET,telegram_ip,🌍 国外,no-resolve",
+    `AND,((OR,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(IN-PORT,${AGNES_ANYTLS_HANDOFF_PORT}))),(RULE-SET,google_ip,no-resolve)),🔐 自媒体上传`,
     "RULE-SET,google_ip,📱 Google移动服务,no-resolve",
     "RULE-SET,cncidr,➡️ 国内,no-resolve",
     "GEOIP,CN,➡️ 国内,no-resolve",

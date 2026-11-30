@@ -35,11 +35,18 @@ DOMAIN,alkalimakersuite-pa.clients6.google.com
 DOMAIN,webchannel-alkalimakersuite-pa.clients6.google.com
 DOMAIN,alkalicore-pa.clients6.google.com
 DOMAIN,geminiweb-pa.clients6.google.com
+DOMAIN,geminiweb-pa.clients.google.com
+DOMAIN,gemini.gstatic.com
+DOMAIN,appsgenaiserver-pa.googleapis.com
+DOMAIN,appsgenaiserver-pa.clients6.google.com
+DOMAIN,aisandbox-pa.googleapis.com
 DOMAIN-SUFFIX,colab.research.google.com
 DOMAIN-SUFFIX,antigravity.google
 DOMAIN,antigravity-unleash.goog
 DOMAIN,antigravity-pa.googleapis.com
 DOMAIN,antigravity.googleapis.com
+DOMAIN,aicode.googleapis.com
+DOMAIN,cloudaicompanion.googleapis.com
 DOMAIN,cloudcode-pa.googleapis.com
 DOMAIN,daily-cloudcode-pa.googleapis.com
 DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com
@@ -48,6 +55,8 @@ DOMAIN-SUFFIX,labs.google
 DOMAIN,labs.google.com
 DOMAIN-SUFFIX,jules.google
 DOMAIN,jules.google.com
+DOMAIN-SUFFIX,opal.google
+DOMAIN-SUFFIX,flow.google
 DOMAIN-SUFFIX,firebase.studio
 DOMAIN,idx.google.com
 DOMAIN-SUFFIX,x.ai
@@ -70,6 +79,7 @@ DOMAIN-SUFFIX,elevenlabs.io
 DOMAIN-KEYWORD,notebooklm
 DOMAIN-SUFFIX,notebooklm.google
 DOMAIN,notebooklm.google.com
+DOMAIN,notebook.google.com
 DOMAIN,notebooklm-pa.googleapis.com
 DOMAIN,content-notebooklm-pa.googleapis.com
 DOMAIN-SUFFIX,cursor.com
