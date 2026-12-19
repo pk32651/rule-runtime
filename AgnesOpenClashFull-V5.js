@@ -32,6 +32,11 @@
  *    `.80` `account_safe`, `google_mobile`, `google_fcm`, `google`, and `google_ip,no-resolve` protection to also cover
  *    AnyTLS handoff (`IN-PORT,65524`); upgrade `AI.list?v=15` (+10 Google AI endpoints including `aicode.googleapis.com`
  *    and `gemini.gstatic.com`).
+ * 8. 2026-12-19: Routine audit updates: add `accounts.google.co.jp` to global Google auth pin; offload
+ *    `downloads.cursor.com` installer binaries to `🌍 国外` before `agnes_ai`; upgrade `AI.list?v=16` (+21 AI/shield
+ *    endpoints incl. `geller-pa`, `robinfrontend-pa`, `captcha-delivery.com`, -7 shadowed sub-lines),
+ *    `ADirect.list?v=11` (+`baolemao.com`, -4 NXDOMAIN, -3 migrated/CF zero-hit, -8 shadowed MS sub-lines),
+ *    and `Game.list?v=3` (-1 shadowed sub-line).
  */
 
 const AGNES_TEST_URL = "http://captive.apple.com/hotspot-detect.html";
@@ -59,7 +64,7 @@ const AGNES_URLS = {
   lan: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/private.mrs",
   leak_test: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/LeakTest.list?v=2",
   account_safe: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AccountSafe.list?v=11",
-  agnes_ai: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AI.list?v=15",
+  agnes_ai: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AI.list?v=16",
   agnes_payment: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/Payment.list?v=2",
   youtube: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/youtube.mrs",
   google_mobile: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/GoogleMobile.list",
@@ -74,13 +79,13 @@ const AGNES_URLS = {
   telegram: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/telegram.mrs",
   telegram_ip: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geoip/telegram.mrs",
   spotify: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/spotify.mrs",
-  agnes_game: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/Game.list?v=2",
+  agnes_game: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/Game.list?v=3",
   steam: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/steam.mrs",
   rockstar: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/rockstar.mrs",
   blizzard: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/blizzard.mrs",
   ea: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/ea.mrs",
   github: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/github.mrs",
-  agnes_direct: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/ADirect.list?v=10",
+  agnes_direct: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/ADirect.list?v=11",
   foreign_extra: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/ForeignExtra.list?v=3",
   cncidr: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geoip/cn.mrs",
   apple_cn: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/apple-cn.mrs",
@@ -447,11 +452,14 @@ async function main(config = {}) {
 
     // 2. 全屋 Google 纯登录鉴权统一出口（每次仅几 KB，消除手机/公司电脑 AnyTLS/家里 .80 跨 IP 分裂风控）
     "DOMAIN,accounts.google.com,🔐 自媒体上传",
+    "DOMAIN,accounts.google.co.jp,🔐 自媒体上传",
     "DOMAIN,myaccount.google.com,🔐 自媒体上传",
     "DOMAIN,oauth2.googleapis.com,🔐 自媒体上传",
     "DOMAIN,waa-pa.clients6.google.com,🔐 自媒体上传",
 
     // 2.5 透明网关：单机自媒体上传（.80 创作者后台/上传 + AnyTLS 回家 :65524）与全屋 AI、海外支付（全屋 + AnyTLS 统一静态出口防风控）
+    // 剥离 Cursor 安装包大流量下载走高速机场，主站与 API 仍锁 👽 AI (Webshare-Private)
+    "DOMAIN,downloads.cursor.com,🌍 国外",
     `AND,((OR,((SRC-IP-CIDR,${AGNES_CREATOR_PC_IP}/32),(IN-PORT,${AGNES_ANYTLS_HANDOFF_PORT}))),(RULE-SET,account_safe)),🔐 自媒体上传`,
     "RULE-SET,agnes_ai,👽 AI",
     "RULE-SET,agnes_payment,💳 海外支付",
