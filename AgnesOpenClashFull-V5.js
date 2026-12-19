@@ -37,6 +37,9 @@
  *    endpoints incl. `geller-pa`, `robinfrontend-pa`, `captcha-delivery.com`, -7 shadowed sub-lines),
  *    `ADirect.list?v=11` (+`baolemao.com`, -4 NXDOMAIN, -3 migrated/CF zero-hit, -8 shadowed MS sub-lines),
  *    and `Game.list?v=3` (-1 shadowed sub-line).
+ * 9. 2026-12-19: Option A — remove leak_test rule-provider & RULE-SET,leak_test,🌍 国外 so unmatched leak-test
+ *    domains honestly reflect 🐟 未匹配流量 (DIRECT); use naturally !cn sites (ipleak.net/whoer.net/ip.sb) for
+ *    proxy leak checks. LeakTest.list stays archived in repo to prevent 404 on legacy backups.
  */
 
 const AGNES_TEST_URL = "http://captive.apple.com/hotspot-detect.html";
@@ -62,7 +65,6 @@ const AGNES_URLS = {
   adobe: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/adobe.mrs",
   adobe_activation: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/adobe-activation.mrs",
   lan: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geosite/private.mrs",
-  leak_test: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/LeakTest.list?v=2",
   account_safe: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AccountSafe.list?v=11",
   agnes_ai: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AI.list?v=16",
   agnes_payment: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/Payment.list?v=2",
@@ -468,9 +470,6 @@ async function main(config = {}) {
     `AND,((SRC-IP-CIDR,${AGNES_TARGET_SPOOF_IP}/32),(NETWORK,udp),(DST-PORT,3478)),REJECT`,
     `AND,((SRC-IP-CIDR,${AGNES_TARGET_SPOOF_IP}/32),(NETWORK,udp),(DST-PORT,5349)),REJECT`,
     `SRC-IP-CIDR,${AGNES_TARGET_SPOOF_IP}/32,📍 社交定位`,
-
-    // 3.5 泄露测试站（置于 :65531 与 .6 之后，使其真实反映专属端口与专机出口；日常设备进 🌍 国外）
-    "RULE-SET,leak_test,🌍 国外",
 
     // 4. 自定义强制直连白名单（保护全屋其他设备的 snssdk.com 等国内业务不被海外规则误杀）
     "RULE-SET,agnes_direct,➡️ 国内",

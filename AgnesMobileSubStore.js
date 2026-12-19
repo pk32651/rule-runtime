@@ -10,7 +10,7 @@
  *      routes to `🏠 国内流量` (defaults to `DIRECT`). When exiting via `DIRECT`,
  *      Mihomo resolves the domain locally via `direct-nameserver` (Ali/DNSPod DoH)
  *      and connects directly from the outside network without going through home.
- *    - Core overseas, payment & anti-fraud sets (`leak_test`, `account_safe`, `agnes_ai`,
+ *    - Core overseas, payment & anti-fraud sets (`account_safe`, `agnes_ai`,
  *      `agnes_payment`, `youtube`, `google_mobile`, `google`) are matched BEFORE domestic
  *      rules so `google@cn` (`gstatic.com`, `fonts.googleapis.com`, etc.), shared captchas,
  *      and overseas payment checkouts (Stripe, PayPal, Paddle, etc.) never leak via `DIRECT`.
@@ -55,7 +55,6 @@ const AGNES_DIRECT_DNS = [
 ];
 
 const AGNES_MOBILE_URLS = {
-  leak_test: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/LeakTest.list?v=2",
   account_safe: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AccountSafe.list?v=11",
   agnes_ai: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/AI.list?v=16",
   agnes_payment: "https://raw.githubusercontent.com/pk32651/rule-runtime/refs/heads/main/Payment.list?v=2",
@@ -208,7 +207,6 @@ function main(config = {}) {
   ];
 
   config["rule-providers"] = {
-    leak_test: agnesMobileRuleProvider("leak_test"),
     account_safe: agnesMobileRuleProvider("account_safe"),
     agnes_ai: agnesMobileRuleProvider("agnes_ai"),
     agnes_payment: agnesMobileRuleProvider("agnes_payment"),
@@ -233,8 +231,7 @@ function main(config = {}) {
     // Global Google WebRTC STUN block (must precede Google rule-sets; never used by domestic apps).
     "AND,((NETWORK,udp),(DST-PORT,19302-19309)),REJECT",
     // Block QUIC (UDP 443) and STUN/TURN (UDP 3478/5349) on fronted overseas sets before they enter the tunnel.
-    "AND,((NETWORK,udp),(DST-PORT,443/3478/5349),(OR,((RULE-SET,leak_test),(RULE-SET,account_safe),(RULE-SET,agnes_ai),(RULE-SET,agnes_payment),(RULE-SET,youtube),(RULE-SET,google_mobile),(RULE-SET,google)))),REJECT",
-    "RULE-SET,leak_test,节点选择",
+    "AND,((NETWORK,udp),(DST-PORT,443/3478/5349),(OR,((RULE-SET,account_safe),(RULE-SET,agnes_ai),(RULE-SET,agnes_payment),(RULE-SET,youtube),(RULE-SET,google_mobile),(RULE-SET,google)))),REJECT",
     "RULE-SET,account_safe,节点选择",
     "RULE-SET,agnes_ai,节点选择",
     "RULE-SET,agnes_payment,节点选择",
