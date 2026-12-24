@@ -4,11 +4,12 @@
  * The Sub-Store subscription (`agnes-mobile-home` / `BACKHOME`) supplies
  * exactly one `anytls` node (`家中网关-AnyTLS`).
  *
- * Dual-Mode Anti-Leak & V5 Consistency Design (2026-11-07, hardened 2026-11-13 & 2026-11-17):
+ * Dual-Mode Anti-Leak & V5 Consistency Design (2026-11-07, hardened 2026-11-13, 2026-11-17, 2026-12-19 & 2026-12-24):
  * 1. Rule Mode (`规则模式`):
  *    - Domestic traffic (`apple_cn`, `agnes_direct`, `china_direct`, `cncidr`, `CN`)
  *      routes to `🏠 国内流量` (defaults to `DIRECT`). When exiting via `DIRECT`,
- *      Mihomo resolves the domain locally via `direct-nameserver` (Ali/DNSPod DoH)
+ *      Mihomo resolves the domain locally via pure-IP DoH `direct-nameserver`
+ *      (AliDNS + DNSPod, zero plaintext UDP 53, zero domain bootstrap loop)
  *      and connects directly from the outside network without going through home.
  *    - Core overseas, payment & anti-fraud sets (`account_safe`, `agnes_ai`,
  *      `agnes_payment`, `youtube`, `google_mobile`, `google`) are matched BEFORE domestic
@@ -39,6 +40,13 @@
  *      otherwise bypass) while keeping domestic WeChat/Tencent Meeting calls intact.
  *    - `sniffer` enabled (`parse-pure-ip: true`, `override-destination: false`) aligned
  *      with home V5 to catch hardcoded IP connections without rewriting destinations.
+ *    - 2026-12-19: `leak_test` removed (Option A); `AI.list?v=16`, `ADirect.list?v=11`
+ *      (10 tunnel-downloaded rule-providers, 29 rules).
+ *    - 2026-12-24: All plaintext UDP 53 DNS (`223.5.5.5`, `119.29.29.29`) and domain-based
+ *      DoH hostnames (`dns.alidns.com`, `doh.pub`) removed. `default-nameserver` uses
+ *      pure-IP DoT (`tls://223.5.5.5:853`, `tls://1.12.12.12:853`); `proxy-server-nameserver`
+ *      and `direct-nameserver` use pure-IP DoH (AliDNS + DNSPod 4 IPs). Zero plaintext DNS,
+ *      zero bootstrap domain lookup, zero DNS loop.
  */
 
 const AGNES_HOME_GROUP = "节点选择";
@@ -47,11 +55,19 @@ const AGNES_HOME_PROXY = "家中网关-AnyTLS";
 const AGNES_HOME_DNS = `10.10.10.10#${AGNES_HOME_PROXY}`;
 const AGNES_DEFAULT_HOME_DOMAIN = "lvmoyu.xyz";
 
+// Pure-IP encrypted DoT for bootstrap (never triggers domain lookup -> zero DNS loop; compatible across Mihomo versions).
+const AGNES_DEFAULT_DNS = [
+  "tls://223.5.5.5:853",
+  "tls://1.12.12.12:853",
+];
+
+// Pure-IP encrypted DoH for proxy-server-nameserver and direct-nameserver:
+// zero plaintext UDP 53, zero domain bootstrap dependency (zero loop), AliDNS + DNSPod dual-provider redundancy.
 const AGNES_DIRECT_DNS = [
-  "https://dns.alidns.com/dns-query",
-  "https://doh.pub/dns-query",
-  "223.5.5.5",
-  "119.29.29.29",
+  "https://223.5.5.5/dns-query",
+  "https://1.12.12.12/dns-query",
+  "https://223.6.6.6/dns-query",
+  "https://120.53.53.53/dns-query",
 ];
 
 const AGNES_MOBILE_URLS = {
@@ -148,7 +164,7 @@ function main(config = {}) {
     ],
     "respect-rules": false,
     "use-hosts": true,
-    "default-nameserver": ["223.5.5.5", "119.29.29.29"],
+    "default-nameserver": AGNES_DEFAULT_DNS,
     "proxy-server-nameserver": AGNES_DIRECT_DNS,
     "direct-nameserver": AGNES_DIRECT_DNS,
     "direct-nameserver-follow-policy": false,
