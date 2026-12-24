@@ -22,7 +22,8 @@
  *      resolution and upstream routing.
  * 2. Global Mode (`全局模式`, or switching `🏠 国内流量` -> `家中网关-AnyTLS`):
  *    - Because `geosite:cn` is NOT in `fake-ip-filter` and `#DIRECT` is removed from
- *      `nameserver`, all domains hold a `198.18.x.x` Fake-IP on the client.
+ *      `nameserver`, all domains hold a `198.19.x.x` Fake-IP on the client (disjoint
+ *      from home OpenClash `198.18.0.1/16`).
  *    - Switching to Global Mode (or toggling `🏠 国内流量` to `家中网关-AnyTLS`)
  *      takes effect immediately without flushing browser/OS DNS caches: 100% of
  *      traffic sends original domains into `家中网关-AnyTLS`.
@@ -46,13 +47,17 @@
  *      DoH hostnames (`dns.alidns.com`, `doh.pub`) removed. `default-nameserver` uses
  *      pure-IP DoT (`tls://223.5.5.5:853`, `tls://1.12.12.12:853`); `proxy-server-nameserver`
  *      and `direct-nameserver` use pure-IP DoH (AliDNS + DNSPod 4 IPs). Zero plaintext DNS,
- *      zero bootstrap domain lookup, zero DNS loop.
+ *      zero bootstrap domain lookup, zero DNS loop. `fake-ip-range` moved to `198.19.0.1/16`
+ *      (disjoint RFC 2544 half from home `198.18.0.1/16`), `IP-CIDR,198.18.0.0/15,REJECT,no-resolve`
+ *      promoted to top of `rules` right after IPv6 reject, `AGNES_HOME_DNS` uses explicit
+ *      encrypted tunnel TCP `tcp://10.10.10.10:53#家中网关-AnyTLS`, and `DOMAIN-SUFFIX,ntp.org,🏠 国内流量`
+ *      keeps Rule-Mode OS NTP local/direct (`10` providers, `30` rules).
  */
 
 const AGNES_HOME_GROUP = "节点选择";
 const AGNES_DOMESTIC_GROUP = "🏠 国内流量";
 const AGNES_HOME_PROXY = "家中网关-AnyTLS";
-const AGNES_HOME_DNS = `10.10.10.10#${AGNES_HOME_PROXY}`;
+const AGNES_HOME_DNS = `tcp://10.10.10.10:53#${AGNES_HOME_PROXY}`;
 const AGNES_DEFAULT_HOME_DOMAIN = "lvmoyu.xyz";
 
 // Pure-IP encrypted DoT for bootstrap (never triggers domain lookup -> zero DNS loop; compatible across Mihomo versions).
@@ -152,7 +157,7 @@ function main(config = {}) {
     listen: "127.0.0.1:1053",
     ipv6: false,
     "enhanced-mode": "fake-ip",
-    "fake-ip-range": "198.18.0.1/16",
+    "fake-ip-range": "198.19.0.1/16",
     "fake-ip-filter": [
       "*.lan",
       "*.local",
@@ -237,6 +242,10 @@ function main(config = {}) {
 
   config.rules = [
     "IP-CIDR6,::/0,REJECT,no-resolve",
+    // Reject stale home (198.18.0.0/16) and unmapped mobile (198.19.0.0/16) Fake-IPs locally BEFORE
+    // any rule-set can match a sniffed SNI and leak a raw Fake-IP into AnyTLS (valid Fake-IPs have
+    // DstIP cleared in preHandleMetadata so they are never matched by no-resolve IP-CIDR).
+    "IP-CIDR,198.18.0.0/15,REJECT,no-resolve",
     "IP-CIDR,10.10.10.0/24,节点选择,no-resolve",
     "IP-CIDR,10.10.20.0/24,节点选择,no-resolve",
     "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
@@ -258,6 +267,8 @@ function main(config = {}) {
     // before agnes_direct (which contains DOMAIN-SUFFIX,<homeDomain>). Auto-follows proxy.server.
     `DOMAIN,${homeDomain},${AGNES_DOMESTIC_GROUP}`,
     `DOMAIN-SUFFIX,${homeDomain},${AGNES_HOME_GROUP}`,
+    // Keep OS NTP (pool.ntp.org:123) fast via direct-nameserver in Rule Mode while still following Global Mode.
+    "DOMAIN-SUFFIX,ntp.org,🏠 国内流量",
     "RULE-SET,apple_cn,🏠 国内流量",
     "RULE-SET,agnes_direct,🏠 国内流量",
     "RULE-SET,china_direct,🏠 国内流量",
@@ -268,8 +279,6 @@ function main(config = {}) {
     "AND,((NETWORK,udp),(DST-PORT,443)),REJECT",
     "AND,((NETWORK,udp),(DST-PORT,3478)),REJECT",
     "AND,((NETWORK,udp),(DST-PORT,5349)),REJECT",
-    // Reject any expired/unmapped 198.18.0.0/16 Fake-IP locally instead of sending raw Fake-IP into AnyTLS.
-    "IP-CIDR,198.18.0.0/16,REJECT,no-resolve",
     "MATCH,节点选择",
   ];
   return config;

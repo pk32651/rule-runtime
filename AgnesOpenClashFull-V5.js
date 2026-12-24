@@ -40,6 +40,10 @@
  * 9. 2026-12-19: Option A — remove leak_test rule-provider & RULE-SET,leak_test,🌍 国外 so unmatched leak-test
  *    domains honestly reflect 🐟 未匹配流量 (DIRECT); use naturally !cn sites (ipleak.net/whoer.net/ip.sb) for
  *    proxy leak checks. LeakTest.list stays archived in repo to prevent 404 on legacy backups.
+ * 10. 2026-12-24: Promote Fake-IP leak fuse to top of rules (right after 127.0.0.0/8) and expand to
+ *     `IP-CIDR,198.18.0.0/15,REJECT,no-resolve`, pairing with mobile `AgnesMobileSubStore.js` (`198.19.0.1/16`)
+ *     so neither stale home `198.18.x.x` nor returning-phone `198.19.x.x` Fake-IPs can match sniffed SNIs
+ *     or leak upstream (valid `198.18.x.x` Fake-IPs have DstIP cleared in `preHandleMetadata`).
  */
 
 const AGNES_TEST_URL = "http://captive.apple.com/hotspot-detect.html";
@@ -423,6 +427,9 @@ async function main(config = {}) {
   config.rules = [
     // 1. 本地回环、内网私有地址与家庭内网域名（纯 IPv4 最高优先级，保证 :65531 运营窗口访问内网直通）
     "IP-CIDR,127.0.0.0/8,REJECT,no-resolve",
+    // 过期未映射的家里 Fake-IP（198.18.0.0/16）与手机端回网残留 Fake-IP（198.19.0.0/16）前置静默 REJECT
+    // （有效 Fake-IP 在 preHandleMetadata 已清空 DstIP，不会被 no-resolve 误杀；前置可防 sniffer 绕过漏出）
+    "IP-CIDR,198.18.0.0/15,REJECT,no-resolve",
     "IP-CIDR,192.168.0.0/16,➡️ 国内,no-resolve",
     "IP-CIDR,10.0.0.0/8,➡️ 国内,no-resolve",
     "IP-CIDR,172.16.0.0/12,➡️ 国内,no-resolve",
@@ -523,8 +530,7 @@ async function main(config = {}) {
     "RULE-SET,google_ip,📱 Google移动服务,no-resolve",
     "RULE-SET,cncidr,➡️ 国内,no-resolve",
     "GEOIP,CN,➡️ 国内,no-resolve",
-    // 过期未映射的残留 Fake-IP（198.18.0.0/16）与残余 IPv6 静默 REJECT，防止直出 WAN 泄露
-    "IP-CIDR,198.18.0.0/16,REJECT,no-resolve",
+    // 残余 IPv6 静默 REJECT，防止直出 WAN 泄露
     "IP-CIDR6,::/0,REJECT,no-resolve",
     "DST-PORT,80,🐟 未匹配流量",
     "DST-PORT,443,🐟 未匹配流量",
